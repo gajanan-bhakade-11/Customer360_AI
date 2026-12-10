@@ -4,6 +4,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.core.auth import hash_password
+from app.core.bootstrap import ensure_initial_admin
 from app.db.database import Base, get_db
 from app.db.models import Customer, User
 from app.main import app
@@ -49,9 +50,12 @@ def client(tmp_path):
         db.commit()
     try:
         with TestClient(app) as test_client:
+            test_client.app.state.test_session = test_session
             yield test_client
     finally:
         app.dependency_overrides.clear()
+        if hasattr(app.state, "test_session"):
+            del app.state.test_session
         engine.dispose()
 
 
@@ -101,3 +105,25 @@ def test_insights_use_observed_customer_records(client):
     assert "50.0%" in result["insights"][0]["detail"]
     assert "4 customer records" in result["source"]
     assert "Not LLM-generated" in result["source"]
+
+
+def test_initial_admin_bootstrap_creates_account_once(client):
+    with client.app.state.test_session() as db:
+        ensure_initial_admin(
+            db,
+            "Demo.Admin@example.com",
+            "a-long-demo-password",
+        )
+        user = db.query(User).filter(User.email == "demo.admin@example.com").first()
+        assert user is not None
+        original_hash = user.password_hash
+
+        ensure_initial_admin(db, "demo.admin@example.com", "different-password")
+        db.refresh(user)
+        assert user.password_hash == original_hash
+
+    response = client.post(
+        "/api/auth/login",
+        json={"email": "demo.admin@example.com", "password": "a-long-demo-password"},
+    )
+    assert response.status_code == 200

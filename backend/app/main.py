@@ -1,5 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from app.core.bootstrap import ensure_initial_admin
 from app.core.config import get_settings
 from app.db.database import Base, engine, SessionLocal
 from app.db.models import Customer
@@ -21,6 +23,10 @@ app.include_router(router, prefix="/api")
 def health():
     return {"status": "ok", "service": "customer360-api"}
 
+static_dir = Path(__file__).resolve().parents[1] / "static"
+if static_dir.is_dir():
+    app.mount("/", StaticFiles(directory=static_dir, html=True), name="frontend")
+
 @app.on_event("startup")
 def startup():
     Base.metadata.create_all(bind=engine)
@@ -28,6 +34,11 @@ def startup():
     # Load demo CSV into an empty database for a first-run experience.
     db = SessionLocal()
     try:
+        ensure_initial_admin(
+            db,
+            settings.initial_admin_email,
+            settings.initial_admin_password,
+        )
         if db.query(Customer).count() == 0:
             csv_path = Path(settings.data_path)
             if not csv_path.is_absolute():

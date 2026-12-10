@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: customer360-ai-demo
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:////tmp/customer360.db
+      - key: DATA_PATH
+        value: /app/data/customers.csv
+      - key: MODEL_DIR
+        value: /app/artifacts
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: INITIAL_ADMIN_EMAIL
+        sync: false
+      - key: INITIAL_ADMIN_PASSWORD
+        sync: false
