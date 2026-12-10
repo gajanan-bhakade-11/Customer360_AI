@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+**/.venv/
+
+# Frontend
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local configuration and databases
+.env
+**/.env
+!.env.example
+*.db
+*.db-*
+
+# Customer data and trained model artifacts
+data/*.csv
+backend/artifacts/
+
+# Local output
+*.log
+.DS_Store

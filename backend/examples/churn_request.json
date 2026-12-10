@@ -1,0 +1,10 @@
+{
+  "tenure_months": 8,
+  "monthly_charges": 89.5,
+  "total_charges": 716.0,
+  "support_tickets": 3,
+  "late_payments": 2,
+  "usage_change_pct": -12.5,
+  "contract_type": "month-to-month",
+  "payment_method": "electronic"
+}
